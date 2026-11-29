@@ -114,6 +114,7 @@ final class TunerEngine: ObservableObject {
 
     private var windowSize: Int { target.frequency < 130 ? 8192 : 4096 }   // low strings need a longer look
     private var lastRMS: Float = 0
+    private var lastLoud = Date.distantPast
     private var onsetTime = Date.distantPast
 
     private func ingest(_ chunk: [Float], rate: Double) {
@@ -129,7 +130,8 @@ final class TunerEngine: ObservableObject {
         // A new pluck (sudden jump in loudness, or first sound after quiet) starts a settling period:
         // the attack is noisy and a hard pluck sounds sharp for a moment, so skip the first 150 ms.
         let now = Date()
-        if level > lastRMS * 1.8 || now.timeIntervalSince(lastHeard) > 0.4 { onsetTime = now }
+        if level > lastRMS * 1.8 || now.timeIntervalSince(lastLoud) > 0.4 { onsetTime = now }
+        lastLoud = now
         lastRMS = level
         guard now.timeIntervalSince(onsetTime) > 0.15 else { return }
 
