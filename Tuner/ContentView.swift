@@ -180,9 +180,9 @@ struct Gauge: View {
                         .position(center)
                 }
                 Text("too low\ntighten").font(.caption.weight(.semibold)).multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.6))
-                    .position(x: w * 0.1, y: h - 8)
+                    .position(x: w * 0.1, y: h - 14)
                 Text("too high\nloosen").font(.caption.weight(.semibold)).multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.6))
-                    .position(x: w * 0.9, y: h - 8)
+                    .position(x: w * 0.9, y: h - 14)
 
                 Capsule()
                     .fill(active ? (inTune ? Color.green : Color.white) : Color.gray.opacity(0.5))
