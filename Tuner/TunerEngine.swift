@@ -125,15 +125,15 @@ final class TunerEngine: ObservableObject {
 
         // Ignore our own reference tone and anything too quiet to be a plucked string
         let level = YIN.rms(window)
-        guard !tone.isSounding, level > 0.004 else { lastRMS = level; return }
+        guard !tone.isSounding, level > 0.0025 else { lastRMS = level; return }
 
         // A new pluck (sudden jump in loudness, or first sound after quiet) starts a settling period:
         // the attack is noisy and a hard pluck sounds sharp for a moment, so skip the first 150 ms.
         let now = Date()
-        if level > lastRMS * 1.8 || now.timeIntervalSince(lastLoud) > 0.4 { onsetTime = now }
+        if (level > lastRMS * 2.2 && level > 0.01) || now.timeIntervalSince(lastLoud) > 0.4 { onsetTime = now }
         lastLoud = now
         lastRMS = level
-        guard now.timeIntervalSince(onsetTime) > 0.15 else { return }
+        guard now.timeIntervalSince(onsetTime) > 0.1 else { return }
 
         Task.detached(priority: .userInitiated) {
             let f = YIN.pitch(window, sampleRate: rate)
