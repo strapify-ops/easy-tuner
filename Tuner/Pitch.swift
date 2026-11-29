@@ -81,7 +81,7 @@ func centsOff(_ f: Double, _ target: Double) -> Double { 1200 * log2(f / target)
 enum YIN {
     static func pitch(_ x: [Float], sampleRate: Double,
                       minFrequency: Double = 60, maxFrequency: Double = 1000,
-                      threshold: Float = 0.15) -> Double? {
+                      threshold: Float = 0.1) -> Double? {
         let maxTau = min(Int(sampleRate / minFrequency), x.count / 2)
         let minTau = max(2, Int(sampleRate / maxFrequency))
         guard maxTau > minTau + 2 else { return nil }
