@@ -179,9 +179,11 @@ struct Gauge: View {
                         .rotationEffect(.degrees(Self.angle(t)))
                         .position(center)
                 }
-                Text("too low").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.6))
+                Text("too low
+tighten").font(.caption.weight(.semibold)).multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.6))
                     .position(x: w * 0.1, y: h - 8)
-                Text("too high").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.6))
+                Text("too high
+loosen").font(.caption.weight(.semibold)).multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.6))
                     .position(x: w * 0.9, y: h - 8)
 
                 Capsule()
