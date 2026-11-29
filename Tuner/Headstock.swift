@@ -23,12 +23,9 @@ enum HeadstockStyle: String, CaseIterable, Identifiable {
     /// Peg position for any instrument: guitars use the chosen style, ukulele and banjo are 2 + 2.
     /// Banjo's short 5th string has its peg on the neck (slot -1, drawn below the nut on the left).
     static func peg(for string: Int, tuning: Tuning, style: HeadstockStyle) -> (left: Bool, slot: Int) {
-        switch tuning {
-        case .standard, .dropD, .doubleDropD: return style.peg(for: string)
-        case .ukulele, .banjo:
-            if string == 5 { return (true, -1) }
-            return string >= 3 ? (true, 4 - string) : (false, string - 1)
-        }
+        if tuning.isGuitar { return style.peg(for: string) }
+        if string == 5 { return (true, -1) }
+        return string >= 3 ? (true, 4 - string) : (false, string - 1)
     }
 }
 

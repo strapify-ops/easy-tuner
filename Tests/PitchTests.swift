@@ -46,6 +46,9 @@ final class PitchTests: XCTestCase {
         XCTAssertEqual(GuitarString.nearest(to: 110, in: .dropD).number, 5)
         XCTAssertEqual(Tuning.dropD.notes, "D A D G B E")
         XCTAssertEqual(Tuning.doubleDropD.notes, "D A D G B D")
+        XCTAssertEqual(Tuning.dropC.notes, "C G C F A D")
+        XCTAssertEqual(Tuning.dropA.notes, "A E A D F# B")
+        XCTAssertEqual(Tuning.dropA.strings[0].frequency, 55, accuracy: 0.01)
     }
 
     func testUkuleleAndBanjo() {

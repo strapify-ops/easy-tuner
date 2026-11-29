@@ -20,6 +20,18 @@ struct GuitarString: Identifiable, Hashable {
         GuitarString(number: 1, name: "E", octave: 4, frequency: 329.63, nickname: "Thinnest string"),
     ]
 
+    /// Drop tunings below Drop D: the whole guitar tuned down `down` semitones from Drop D
+    /// (so the 5 thin strings are standard minus `down`, and the thickest is a further tone lower).
+    static func drop(down: Int) -> [GuitarString] {
+        let names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+        let midi = [38, 45, 50, 55, 59, 64]   // Drop D: D2 A2 D3 G3 B3 E4
+        return zip(standard, midi).map { s, m in
+            let n = m - down
+            return GuitarString(number: s.number, name: names[n % 12], octave: n / 12 - 1,
+                                frequency: 440 * pow(2, Double(n - 69) / 12), nickname: s.nickname)
+        }
+    }
+
     /// The string whose note is closest to `frequency` (in musical distance, not Hz).
     static func nearest(to frequency: Double, in tuning: Tuning = .standard) -> GuitarString {
         tuning.strings.min { abs(centsOff(frequency, $0.frequency)) < abs(centsOff(frequency, $1.frequency)) }!
@@ -31,12 +43,17 @@ enum Tuning: String, CaseIterable, Identifiable {
     case standard = "Guitar: Standard"
     case dropD = "Guitar: Drop D"
     case doubleDropD = "Guitar: Double Drop D"
+    case dropCSharp = "Guitar: Drop C#"
+    case dropC = "Guitar: Drop C"
+    case dropB = "Guitar: Drop B"
+    case dropASharp = "Guitar: Drop A#"
+    case dropA = "Guitar: Drop A"
     case ukulele = "Ukulele"
     case banjo = "Banjo (5-string, open G)"
 
     var id: String { rawValue }
 
-    var isGuitar: Bool { self == .standard || self == .dropD || self == .doubleDropD }
+    var isGuitar: Bool { self != .ukulele && self != .banjo }
 
     /// Short name for the top bar.
     var shortName: String {
@@ -44,6 +61,11 @@ enum Tuning: String, CaseIterable, Identifiable {
         case .standard: return "Guitar"
         case .dropD: return "Drop D"
         case .doubleDropD: return "Double Drop D"
+        case .dropCSharp: return "Drop C#"
+        case .dropC: return "Drop C"
+        case .dropB: return "Drop B"
+        case .dropASharp: return "Drop A#"
+        case .dropA: return "Drop A"
         case .ukulele: return "Ukulele"
         case .banjo: return "Banjo"
         }
@@ -59,6 +81,11 @@ enum Tuning: String, CaseIterable, Identifiable {
             return [GuitarString(number: 6, name: "D", octave: 2, frequency: 73.42, nickname: "Thickest string")]
                 + GuitarString.standard[1...4]
                 + [GuitarString(number: 1, name: "D", octave: 4, frequency: 293.66, nickname: "Thinnest string")]
+        case .dropCSharp: return GuitarString.drop(down: 1)
+        case .dropC: return GuitarString.drop(down: 2)
+        case .dropB: return GuitarString.drop(down: 3)
+        case .dropASharp: return GuitarString.drop(down: 4)
+        case .dropA: return GuitarString.drop(down: 5)
         case .ukulele:   // G C E A, re-entrant (the G is high)
             return [
                 GuitarString(number: 4, name: "G", octave: 4, frequency: 392.00, nickname: "Top string, nearest your face"),
@@ -86,7 +113,7 @@ func centsOff(_ f: Double, _ target: Double) -> Double { 1200 * log2(f / target)
 /// YIN pitch detector (de Cheveigné & Kawahara, 2002), tuned for guitar.
 enum YIN {
     static func pitch(_ x: [Float], sampleRate: Double,
-                      minFrequency: Double = 60, maxFrequency: Double = 1000,
+                      minFrequency: Double = 45, maxFrequency: Double = 1000,
                       threshold: Float = 0.15) -> Double? {
         let maxTau = min(Int(sampleRate / minFrequency), x.count / 2)
         let minTau = max(2, Int(sampleRate / maxFrequency))
