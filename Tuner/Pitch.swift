@@ -30,18 +30,20 @@ struct GuitarString: Identifiable, Hashable {
 enum Tuning: String, CaseIterable, Identifiable {
     case standard = "Guitar: Standard"
     case dropD = "Guitar: Drop D"
+    case doubleDropD = "Guitar: Double Drop D"
     case ukulele = "Ukulele"
     case banjo = "Banjo (5-string, open G)"
 
     var id: String { rawValue }
 
-    var isGuitar: Bool { self == .standard || self == .dropD }
+    var isGuitar: Bool { self == .standard || self == .dropD || self == .doubleDropD }
 
     /// Short name for the top bar.
     var shortName: String {
         switch self {
         case .standard: return "Guitar"
         case .dropD: return "Drop D"
+        case .doubleDropD: return "Double Drop D"
         case .ukulele: return "Ukulele"
         case .banjo: return "Banjo"
         }
@@ -53,6 +55,10 @@ enum Tuning: String, CaseIterable, Identifiable {
         case .dropD:
             return [GuitarString(number: 6, name: "D", octave: 2, frequency: 73.42, nickname: "Thickest string")]
                 + GuitarString.standard.dropFirst()
+        case .doubleDropD:   // D A D G B D: both E strings down a tone
+            return [GuitarString(number: 6, name: "D", octave: 2, frequency: 73.42, nickname: "Thickest string")]
+                + GuitarString.standard[1...4]
+                + [GuitarString(number: 1, name: "D", octave: 4, frequency: 293.66, nickname: "Thinnest string")]
         case .ukulele:   // G C E A, re-entrant (the G is high)
             return [
                 GuitarString(number: 4, name: "G", octave: 4, frequency: 392.00, nickname: "Top string, nearest your face"),
