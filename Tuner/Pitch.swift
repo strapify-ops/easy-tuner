@@ -141,3 +141,48 @@ enum YIN {
         return r
     }
 }
+
+/// Second pass after YIN: YIN finds the right note but its sub-sample estimate drifts a few cents
+/// (more on thin strings with a weak fundamental). This measures the first few harmonics in a
+/// finely zero-padded spectrum and averages them, which lands within about a cent.
+enum Refine {
+    static let fftSize = 65536
+    private static let setup = vDSP_DFT_zrop_CreateSetup(nil, vDSP_Length(fftSize), .FORWARD)
+
+    static func frequency(_ x: [Float], sampleRate: Double, near f0: Double, harmonics: Int = 4) -> Double {
+        guard let setup, x.count >= 256, x.count <= fftSize else { return f0 }
+        let m = x.count
+        var mean: Float = 0
+        vDSP_meanv(x, 1, &mean, vDSP_Length(m))
+        var win = [Float](repeating: 0, count: m)
+        vDSP_hann_window(&win, vDSP_Length(m), Int32(vDSP_HANN_NORM))
+        let half = fftSize / 2
+        var inRe = [Float](repeating: 0, count: half), inIm = [Float](repeating: 0, count: half)
+        for i in 0..<m {
+            let v = (x[i] - mean) * win[i]
+            if i & 1 == 0 { inRe[i >> 1] = v } else { inIm[i >> 1] = v }
+        }
+        var outRe = [Float](repeating: 0, count: half), outIm = [Float](repeating: 0, count: half)
+        vDSP_DFT_Execute(setup, inRe, inIm, &outRe, &outIm)
+        let binHz = sampleRate / Double(fftSize)
+        func mag(_ k: Int) -> Double { Double(outRe[k] * outRe[k] + outIm[k] * outIm[k]).squareRoot() + 1e-12 }
+
+        var sum = 0.0, weight = 0.0
+        for h in 1...harmonics {
+            let lo = Int(Double(h) * f0 * 0.97 / binHz), hi = Int(Double(h) * f0 * 1.03 / binHz)
+            guard lo > 1, hi < half - 1, hi > lo + 2 else { continue }
+            var best = lo
+            for k in lo...hi where mag(k) > mag(best) { best = k }
+            guard best > lo, best < hi else { continue }   // peak sits on the edge: not a real harmonic peak
+            let a = log(mag(best - 1)), b = log(mag(best)), c = log(mag(best + 1))
+            let den = a - 2 * b + c
+            let p = den != 0 ? 0.5 * (a - c) / den : 0
+            let w = mag(best) / Double(h)
+            sum += (Double(best) + p) * binHz / Double(h) * w
+            weight += w
+        }
+        guard weight > 0 else { return f0 }
+        let f = sum / weight
+        return abs(centsOff(f, f0)) < 40 ? f : f0    // never let the refinement change the note
+    }
+}

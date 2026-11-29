@@ -141,7 +141,7 @@ final class TunerEngine: ObservableObject {
         guard now.timeIntervalSince(onsetTime) > 0.1 else { return }
 
         Task.detached(priority: .userInitiated) {
-            let f = YIN.pitch(window, sampleRate: rate)
+            let f = YIN.pitch(window, sampleRate: rate).map { Refine.frequency(window, sampleRate: rate, near: $0) }
             await MainActor.run { if let f { self.heard(f) } }
         }
     }

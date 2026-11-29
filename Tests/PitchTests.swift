@@ -67,4 +67,32 @@ final class PitchTests: XCTestCase {
         let noise = (0..<4096).map { _ in Float.random(in: -0.01...0.01) }
         XCTAssertNil(YIN.pitch(noise, sampleRate: 48000))
     }
+
+    /// A realistic pluck: weak fundamental, slightly sharp (inharmonic) overtones that die faster.
+    func realPluck(_ f: Double, rate: Double = 48000, n: Int = 4096, t0: Double = 0.3) -> [Float] {
+        let w = [0.35, 0.6, 0.4, 0.25, 0.15, 0.1]
+        return (0..<n).map { i in
+            let t = Double(i) / rate + t0
+            var v = 0.0
+            for (k, a) in w.enumerated() {
+                let h = Double(k + 1)
+                v += a * exp(-t * (1.5 + 0.6 * h)) * sin(2 * .pi * h * f * (1 + 1e-4 * h * h).squareRoot() * t + h)
+            }
+            return Float(v * 0.3 + Double.random(in: -0.003...0.003))
+        }
+    }
+
+    func testRefinedPitchWithinOneAndAHalfCents() {
+        for t in Tuning.allCases {
+            for s in t.strings {
+                for detune in [-6.0, 0, 6] {
+                    let f = s.frequency * pow(2, detune / 1200)
+                    let x = realPluck(f)
+                    guard let y = YIN.pitch(x, sampleRate: 48000) else { XCTFail("no pitch \(s.name)"); continue }
+                    let r = Refine.frequency(x, sampleRate: 48000, near: y)
+                    XCTAssertLessThan(abs(centsOff(r, f)), 1.5, "\(t.rawValue) \(s.name)\(s.octave) \(detune)c: got \(r) want \(f)")
+                }
+            }
+        }
+    }
 }

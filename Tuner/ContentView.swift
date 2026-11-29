@@ -51,7 +51,8 @@ struct ContentView: View {
                 NoteCircle(size: size * 0.72)
                     .offset(y: -size * 0.12)
             }
-            Gauge(cents: tuner.cents, active: tuner.hearing, inTune: tuner.isInTune)
+            Gauge(cents: tuner.cents, active: tuner.hearing, inTune: tuner.isInTune,
+                  hz: tuner.frequency, targetHz: tuner.target.frequency)
                 .frame(maxWidth: 420)
                 .frame(height: size * 0.7)
                 .padding(.horizontal, 24)
@@ -148,6 +149,8 @@ struct Gauge: View {
     let cents: Double
     let active: Bool
     let inTune: Bool
+    var hz: Double = 0
+    var targetHz: Double = 0
 
     /// Square-root scale: the middle of the dial is stretched so a 1-2 cent nudge moves the
     /// needle visibly, while +-50 cents still fits at the edges.
@@ -198,6 +201,12 @@ struct Gauge: View {
                         .foregroundStyle(inTune ? .green : .white.opacity(0.85))
                         .position(x: w / 2, y: h - radius * 0.42)
                 }
+                // Hz readout: what the app hears, and the exact note it is aiming for
+                Text(active ? String(format: "%.1f Hz  \u{00B7}  target %.1f Hz", hz, targetHz)
+                            : String(format: "Target %.1f Hz", targetHz))
+                    .font(.system(.caption, design: .rounded).weight(.medium).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.6))
+                    .position(x: w / 2, y: h - radius * 0.42 + 20)
             }
         }
         .accessibilityLabel(active ? "\(Int(cents.rounded())) cents" : "Waiting for a note")

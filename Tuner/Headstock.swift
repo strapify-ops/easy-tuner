@@ -60,7 +60,17 @@ struct HeadstockView: View {
         return CGPoint(x: p.left ? bodyLeft + size * 0.12 : bodyRight - size * 0.12, y: y)
     }
 
+    /// Real photo for the common 3 + 3 guitar; the drawn headstock covers the other layouts.
+    private var photo: Bool { tuning.isGuitar && style == .threeAndThree }
+    private var photoWidth: CGFloat { h * 2 / 3 }
+
     private func buttonPoint(_ n: Int) -> CGPoint {
+        if photo {   // tuner button centres measured on the photo (fractions of its width / height)
+            let p = peg(n)
+            let ys: [CGFloat] = [0.561, 0.389, 0.221]
+            let x0 = (w - photoWidth) / 2
+            return CGPoint(x: x0 + photoWidth * (p.left ? 0.163 : 0.837), y: h * ys[max(0, min(2, p.slot))])
+        }
         let post = postPoint(n)
         let left = peg(n).left
         return CGPoint(x: left ? bodyLeft - size * 0.2 : bodyRight + size * 0.2, y: post.y)
@@ -81,7 +91,39 @@ struct HeadstockView: View {
 
     var body: some View {
         ZStack {
-            // Headstock body
+            if photo { photoLayer } else { drawnLayer }
+            if needsTurn {
+                TimelineView(.animation) { tl in
+                    let t = tl.date.timeIntervalSinceReferenceDate
+                    Image(systemName: turnClockwise ? "arrow.clockwise" : "arrow.counterclockwise")
+                        .font(.system(size: size * 0.24, weight: .heavy))
+                        .foregroundStyle(.orange)
+                        .rotationEffect(.degrees((t * 140).truncatingRemainder(dividingBy: 360) * (turnClockwise ? 1 : -1)))
+                        .position(buttonPoint(target))
+                }
+                .allowsHitTesting(false)
+            }
+        }
+        .frame(width: w, height: h)
+        .accessibilityHidden(true)
+    }
+
+    private var photoLayer: some View {
+        ZStack {
+            Image("Headstock33").resizable().scaledToFit()
+                .frame(width: photoWidth, height: h)
+                .opacity(0.55)
+                .position(x: w / 2, y: h / 2)
+            Circle()
+                .stroke(inTune && hearing ? Color.green : Color.orange, lineWidth: 4)
+                .frame(width: size * 0.22, height: size * 0.22)
+                .shadow(color: (inTune && hearing ? Color.green : Color.orange).opacity(0.9), radius: 10)
+                .position(buttonPoint(target))
+        }
+    }
+
+    private var drawnLayer: some View {
+        ZStack {
             Path { p in
                 p.addRoundedRect(in: CGRect(x: bodyLeft, y: h * 0.02, width: bodyRight - bodyLeft, height: nutY - h * 0.02),
                                  cornerSize: CGSize(width: size * 0.18, height: size * 0.18))
@@ -109,19 +151,6 @@ struct HeadstockView: View {
                     .shadow(color: active ? .orange.opacity(0.8) : .clear, radius: 8)
             }
 
-            if needsTurn {
-                TimelineView(.animation) { tl in
-                    let t = tl.date.timeIntervalSinceReferenceDate
-                    Image(systemName: turnClockwise ? "arrow.clockwise" : "arrow.counterclockwise")
-                        .font(.system(size: size * 0.24, weight: .heavy))
-                        .foregroundStyle(.orange)
-                        .rotationEffect(.degrees((t * 140).truncatingRemainder(dividingBy: 360) * (turnClockwise ? 1 : -1)))
-                        .position(buttonPoint(target))
-                }
-                .allowsHitTesting(false)
-            }
         }
-        .frame(width: w, height: h)
-        .accessibilityHidden(true)
     }
 }
