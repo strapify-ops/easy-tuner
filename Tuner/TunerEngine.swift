@@ -114,6 +114,7 @@ final class TunerEngine: ObservableObject {
 
     private var windowSize: Int { target.frequency < 130 ? 8192 : 4096 }   // low strings need a longer look
     private var lastRMS: Float = 0
+    private var noiseFloor: Float = 0
     private var lastLoud = Date.distantPast
     private var onsetTime = Date.distantPast
 
@@ -125,12 +126,16 @@ final class TunerEngine: ObservableObject {
 
         // Ignore our own reference tone and anything too quiet to be a plucked string
         let level = YIN.rms(window)
-        guard !tone.isSounding, level > 0.0025 else { lastRMS = level; return }
+        // Adaptive gate: measurement mode switches off the phone's auto-gain, so a soft pluck is very
+        // quiet. Instead of a fixed volume, listen for anything clearly above the room's own noise.
+        if level < noiseFloor * 1.5 || noiseFloor == 0 { noiseFloor = noiseFloor == 0 ? level : noiseFloor * 0.9 + level * 0.1 }
+        let gate = max(0.0008, noiseFloor * 3)
+        guard !tone.isSounding, level > gate else { lastRMS = level; return }
 
         // A new pluck (sudden jump in loudness, or first sound after quiet) starts a settling period:
         // the attack is noisy and a hard pluck sounds sharp for a moment, so skip the first 150 ms.
         let now = Date()
-        if (level > lastRMS * 2.2 && level > 0.01) || now.timeIntervalSince(lastLoud) > 0.4 { onsetTime = now }
+        if (level > lastRMS * 2.2 && level > gate * 2) || now.timeIntervalSince(lastLoud) > 0.4 { onsetTime = now }
         lastLoud = now
         lastRMS = level
         guard now.timeIntervalSince(onsetTime) > 0.1 else { return }
